@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<title>REY FINANCE</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+body {
+  font-family: Arial, sans-serif;
+  max-width: 720px;
+  margin: auto;
+}
+input, select, button {
+  margin: 4px;
+  padding: 6px;
+}
+canvas {
+  margin-top: 20px;
+}
+</style>
+</head>
+<body>
+
+<h2>🔐 Login</h2>
+<input id="email" placeholder="Email" />
+<input id="password" type="password" placeholder="Password" />
+<button onclick="register()">Register</button>
+<button onclick="login()">Login</button>
+<button onclick="logout()">Logout</button>
+
+<hr />
+
+<h2>💰 Tambah Data</h2>
+<input id="amount" type="number" step="0.01" placeholder="Nominal" />
+<select id="type">
+  <option value="income">Pemasukan</option>
+  <option value="expense">Pengeluaran</option>
+</select>
+<button onclick="add()">Simpan</button>
+
+<hr />
+
+<h2>📅 Filter</h2>
+<select id="month"></select>
+<select id="year"></select>
+<button onclick="load()">Tampilkan</button>
+
+<canvas id="chart"></canvas>
+
+<script>
+for (let i = 1; i <= 12; i++) {
+  month.innerHTML += `<option value="${i}">${i}</option>`;
+}
+for (let i = 2023; i <= 2035; i++) {
+  year.innerHTML += `<option value="${i}">${i}</option>`;
+}
+
+async function register() {
+  await fetch("/api/register", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      email: email.value,
+      password: password.value,
+    }),
+  });
+  alert("Register berhasil");
+}
+
+async function login() {
+  const r = await fetch("/api/login", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      email: email.value,
+      password: password.value,
+    }),
+  });
+  if (r.ok) {
+    alert("Login sukses");
+    load();
+  } else {
+    alert("Login gagal");
+  }
+}
+
+async function logout() {
+  await fetch("/api/logout");
+  alert("Logout");
+}
+
+async function add() {
+  await fetch("/api/add", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      amount: amount.value,
+      type: type.value,
+    }),
+  });
+  load();
+}
+
+let chart;
+async function load() {
+  const r = await fetch("/api/list");
+  if (!r.ok) return;
+
+  const data = await r.json();
+  const m = parseInt(month.value);
+  const y = parseInt(year.value);
+
+  const filtered = data.filter((d) => {
+    const t = new Date(d.created);
+    return t.getMonth() + 1 === m && t.getFullYear() === y;
+  });
+
+  const income = filtered
+    .filter((d) => d.type === "income")
+    .reduce((a, b) => a + b.amount, 0);
+
+  const expense = filtered
+    .filter((d) => d.type === "expense")
+    .reduce((a, b) => a + b.amount, 0);
+
+  if (chart) chart.destroy();
+  chart = new Chart(document.getElementById("chart"), {
+    type: "bar",
+    data: {
+      labels: ["Pemasukan", "Pengeluaran"],
+      datasets: [{ data: [income, expense] }],
+    },
+  });
+}
+</script>
+
+</body>
+</html>
